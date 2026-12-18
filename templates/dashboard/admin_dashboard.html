@@ -1,0 +1,463 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block title %}Admin Dashboard — EventFlow{% endblock %}
+{% block breadcrumb %}Admin Dashboard{% endblock %}
+{% block header_title %}Platform Overview{% endblock %}
+
+{% block content %}
+<!-- Top Welcome & Action Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Welcome back, {{ user.get_display_name }}</h3>
+        <p class="text-muted small mb-0">Monitor platform revenue, ticket velocity, upcoming events, and user activity in real time.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'dashboard:reports' %}" class="btn btn-light border rounded-pill px-3 d-inline-flex align-items-center gap-2">
+            <i data-lucide="bar-chart-3" class="text-primary"></i><span>Reports</span>
+        </a>
+        <a href="{% url 'events:create' %}" class="btn btn-gradient rounded-pill px-4 d-inline-flex align-items-center gap-2">
+            <i data-lucide="plus"></i><span>Create Event</span>
+        </a>
+    </div>
+</div>
+
+<!-- 5 Enterprise KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl" data-reveal data-delay="0">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Total Events</span>
+                <div class="ef-kpi-icon bg-primary-subtle text-primary">
+                    <i data-lucide="calendar-days"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value" data-countup="{{ total_events }}">{{ total_events|intcomma }}</div>
+            <div class="small text-muted mt-1">All created events</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl" data-reveal data-delay="60">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Upcoming Events</span>
+                <div class="ef-kpi-icon bg-info-subtle text-info">
+                    <i data-lucide="calendar-check"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value" data-countup="{{ upcoming_events_count }}">{{ upcoming_events_count|intcomma }}</div>
+            <div class="small text-muted mt-1">Published &amp; scheduled</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl" data-reveal data-delay="120">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Total Bookings</span>
+                <div class="ef-kpi-icon bg-warning-subtle text-warning">
+                    <i data-lucide="ticket"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value" data-countup="{{ total_bookings }}">{{ total_bookings|intcomma }}</div>
+            <div class="small text-muted mt-1">All ticket reservations</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-6 col-xl" data-reveal data-delay="180">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Registered Users</span>
+                <div class="ef-kpi-icon bg-secondary-subtle text-dark">
+                    <i data-lucide="users"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value" data-countup="{{ total_users }}">{{ total_users|intcomma }}</div>
+            <div class="small text-muted mt-1">Active platform accounts</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl" data-reveal data-delay="240">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Total Revenue</span>
+                <div class="ef-kpi-icon bg-success-subtle text-success">
+                    <i data-lucide="dollar-sign"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value text-primary" data-countup="{{ total_revenue }}" data-prefix="$" data-decimals="2">${{ total_revenue|floatformat:2|intcomma }}</div>
+            <div class="small text-muted mt-1">Confirmed ticket sales</div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Charts Row: Revenue Line + Bookings Bar + Category Donut -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5" data-reveal>
+        <div class="ef-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Revenue Overview</h6>
+                    <span class="small text-muted">Monthly confirmed ticket revenue</span>
+                </div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill">Line</span>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="revenueLineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4" data-reveal data-delay="80">
+        <div class="ef-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Monthly Bookings</h6>
+                    <span class="small text-muted">Reservation volume by month</span>
+                </div>
+                <span class="badge bg-info-subtle text-info rounded-pill">Bar</span>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="bookingsBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3" data-reveal data-delay="160">
+        <div class="ef-surface-card p-4 h-100">
+            <div class="mb-3">
+                <h6 class="fw-bold mb-0">Events by Category</h6>
+                <span class="small text-muted">Distribution across topics</span>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Events Overview + Booking Statistics -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7" data-reveal>
+        <div class="ef-surface-card overflow-hidden h-100">
+            <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0">Upcoming Events Overview</h6>
+                    <span class="small text-muted">Next scheduled published events</span>
+                </div>
+                <a href="{% url 'dashboard:admin_events' %}" class="btn btn-sm btn-light border rounded-pill px-3">Manage All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table ef-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Event</th>
+                            <th>Date</th>
+                            <th>Capacity</th>
+                            <th class="pe-4 text-end">Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in upcoming_events_list %}
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="{{ ev.get_cover_image_url }}" alt="{{ ev.title }}" class="rounded-3 object-fit-cover flex-shrink-0" style="width: 44px; height: 44px;">
+                                    <div class="min-w-0">
+                                        <a href="{% url 'events:detail' ev.slug %}" class="fw-semibold text-dark text-decoration-none d-block text-truncate" style="max-width: 220px;">{{ ev.title }}</a>
+                                        <div class="small text-muted">{{ ev.category.name }} &bull; {{ ev.city }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small text-muted">{{ ev.date|date:"M d, Y" }}</td>
+                            <td style="min-width: 120px;">
+                                <div class="small fw-medium mb-1">{{ ev.available_tickets }} / {{ ev.total_tickets }} left</div>
+                                <div class="progress" style="height: 5px;">
+                                    <div class="progress-bar bg-primary" style="width: {{ ev.occupancy_percent }}%;"></div>
+                                </div>
+                            </td>
+                            <td class="pe-4 text-end fw-semibold small">
+                                {% if ev.is_free %}
+                                    <span class="badge bg-success-subtle text-success rounded-pill">Free</span>
+                                {% else %}
+                                    ${{ ev.ticket_price|floatformat:2 }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No upcoming published events.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5" data-reveal data-delay="100">
+        <div class="ef-surface-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Booking Statistics</h6>
+                    <span class="small text-muted">Reservation status breakdown</span>
+                </div>
+                <a href="{% url 'dashboard:admin_bookings' %}" class="btn btn-sm btn-light border rounded-pill px-3">View All</a>
+            </div>
+            <div class="row g-2 mb-3 text-center">
+                <div class="col-4">
+                    <div class="p-2 rounded-3 border bg-light">
+                        <div class="fw-bold fs-5 text-primary">{{ confirmed_count }}</div>
+                        <div class="small text-muted">Confirmed</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2 rounded-3 border bg-light">
+                        <div class="fw-bold fs-5 text-warning">{{ pending_count }}</div>
+                        <div class="small text-muted">Pending</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2 rounded-3 border bg-light">
+                        <div class="fw-bold fs-5 text-danger">{{ cancelled_count }}</div>
+                        <div class="small text-muted">Cancelled</div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex-grow-1" style="min-height: 195px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Booking Activities + Activity Timeline & New Users -->
+<div class="row g-4">
+    <div class="col-lg-7" data-reveal>
+        <div class="ef-surface-card overflow-hidden h-100">
+            <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0">Recent Booking Activities</h6>
+                    <span class="small text-muted">Latest customer ticket reservations</span>
+                </div>
+                <a href="{% url 'dashboard:admin_bookings' %}" class="btn btn-sm btn-light border rounded-pill px-3">All Bookings</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table ef-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Customer</th>
+                            <th>Booking ID</th>
+                            <th>Event</th>
+                            <th>Amount</th>
+                            <th class="pe-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in recent_bookings %}
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                                        {{ b.attendee_name|first|upper }}
+                                    </span>
+                                    <div class="small fw-medium">{{ b.attendee_name }}</div>
+                                </div>
+                            </td>
+                            <td class="font-monospace small fw-semibold text-primary">{{ b.booking_id }}</td>
+                            <td class="small text-truncate" style="max-width: 170px;">{{ b.event.title }}</td>
+                            <td class="small fw-semibold">${{ b.total_price|floatformat:2 }}</td>
+                            <td class="pe-4">
+                                <span class="ef-status-pill {% if b.is_confirmed %}bg-success-subtle text-success{% elif b.is_pending %}bg-warning-subtle text-warning-emphasis{% else %}bg-danger-subtle text-danger{% endif %}">
+                                    <span class="ef-status-dot"></span>{{ b.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No recent bookings.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5" data-reveal data-delay="100">
+        <div class="ef-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h6 class="fw-bold mb-0">Activity Timeline &amp; New Users</h6>
+                    <span class="small text-muted">Latest account registrations</span>
+                </div>
+                <a href="{% url 'dashboard:admin_users' %}" class="btn btn-sm btn-light border rounded-pill px-3">Manage Users</a>
+            </div>
+            <div class="ef-timeline">
+                {% for u in recent_users %}
+                <div class="ef-timeline-item d-flex justify-content-between align-items-start gap-2">
+                    <span class="ef-timeline-dot"></span>
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                            {{ u.username|first|upper }}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="fw-semibold small text-truncate">{{ u.get_display_name }}</div>
+                            <div class="text-muted" style="font-size: 0.74rem;">@{{ u.username }} &bull; Joined {{ u.date_joined|date:"M d, Y" }}</div>
+                        </div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill flex-shrink-0">{{ u.get_role_display }}</span>
+                </div>
+                {% empty %}
+                <p class="small text-muted mb-0">No user activity yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chartData = JSON.parse('{{ chart_data_json|escapejs }}');
+
+    // 1. Revenue Line Chart
+    const revCtx = document.getElementById('revenueLineChart');
+    if (revCtx) {
+        const ctx2d = revCtx.getContext('2d');
+        const gradient = ctx2d.createLinearGradient(0, 0, 0, 240);
+        gradient.addColorStop(0, 'rgba(37, 99, 235, 0.24)');
+        gradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+
+        new Chart(revCtx, {
+            type: 'line',
+            data: {
+                labels: chartData.month_labels,
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: chartData.month_revenue,
+                    borderColor: '#2563eb',
+                    backgroundColor: gradient,
+                    borderWidth: 2.5,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#2563eb',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    fill: true,
+                    tension: 0.35
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 850, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0a1124',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: (ctx) => ` Revenue: $${Number(ctx.raw).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        border: { dash: [4, 4] },
+                        grid: { color: '#eef2f6' },
+                        ticks: { callback: (v) => '$' + v }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Bookings Bar Chart
+    const barCtx = document.getElementById('bookingsBarChart');
+    if (barCtx) {
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: chartData.month_labels,
+                datasets: [{
+                    label: 'Bookings',
+                    data: chartData.month_bookings,
+                    backgroundColor: '#1d4ed8',
+                    hoverBackgroundColor: '#2563eb',
+                    borderRadius: 8,
+                    maxBarThickness: 36
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 850, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#0a1124', padding: 10, cornerRadius: 8 }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f6' } }
+                }
+            }
+        });
+    }
+
+    // 3. Category Donut Chart
+    const catCtx = document.getElementById('categoryChart');
+    if (catCtx) {
+        new Chart(catCtx, {
+            type: 'doughnut',
+            data: {
+                labels: chartData.category_labels,
+                datasets: [{
+                    data: chartData.category_counts,
+                    backgroundColor: ['#0b1530', '#1d4ed8', '#2563eb', '#3b82f6', '#0ea5e9', '#38bdf8', '#60a5fa', '#93c5fd'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                animation: { duration: 850 },
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+                    tooltip: { backgroundColor: '#0a1124', padding: 10, cornerRadius: 8 }
+                }
+            }
+        });
+    }
+
+    // 4. Booking Status Split Chart
+    const statusCtx = document.getElementById('statusChart');
+    if (statusCtx) {
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Confirmed', 'Pending', 'Cancelled'],
+                datasets: [{
+                    data: chartData.status_counts,
+                    backgroundColor: ['#2563eb', '#f59e0b', '#ef4444'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                animation: { duration: 850 },
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+                    tooltip: { backgroundColor: '#0a1124', padding: 10, cornerRadius: 8 }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

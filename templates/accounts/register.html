@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account — EventFlow{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+            <div class="ef-card overflow-hidden shadow-lg border-0">
+                <div class="row g-0">
+                    <!-- Left Brand Panel -->
+                    <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-5 text-white position-relative overflow-hidden" style="background: var(--ef-hero-gradient); background-size: 250% 250%; animation: efGradientShift 14s ease infinite;">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 fw-bold fs-4 mb-4">
+                                <span class="ef-brand-icon"><i data-lucide="calendar-days"></i></span>
+                                <span>EventFlow</span>
+                            </div>
+                            <h3 class="fw-bold mb-3 lh-sm">Create Your EventFlow Account</h3>
+                            <p class="text-light opacity-75 small lh-lg">
+                                Join as an attendee to discover and book events, or register as an organizer to launch your own events and track ticket sales.
+                            </p>
+                        </div>
+                        <div class="border-top border-white border-opacity-10 pt-4 small text-light opacity-75">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i data-lucide="ticket" class="text-info"></i>
+                                <span>Instant booking IDs &amp; digital passes</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <i data-lucide="shield-check" class="text-info"></i>
+                                <span>Protected by server-side CAPTCHA</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Registration Form -->
+                    <div class="col-lg-7 p-4 p-md-5 bg-white">
+                        <div class="mb-4">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 mb-2">Get Started</span>
+                            <h2 class="fw-bold mb-1">Register</h2>
+                            <p class="text-muted small mb-0">Fill in your details below to create your account.</p>
+                        </div>
+
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger small rounded-3">{{ form.non_field_errors }}</div>
+                            {% endif %}
+
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label fw-medium small">Full Name</label>
+                                    {{ form.full_name }}
+                                    {% for err in form.full_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-medium small">Email Address</label>
+                                    {{ form.email }}
+                                    {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-medium small">Username</label>
+                                    {{ form.username }}
+                                    {% for err in form.username.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-medium small">Account Type</label>
+                                    {{ form.role }}
+                                    {% for err in form.role.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-medium small">Organization Name</label>
+                                    {{ form.organization_name }}
+                                    {% for err in form.organization_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-medium small">Password</label>
+                                    <div class="input-group">
+                                        {{ form.password1 }}
+                                        <button type="button" class="btn btn-outline-secondary toggle-password d-inline-flex align-items-center" data-target="id_password1" aria-label="Show or hide password">
+                                            <i data-lucide="eye"></i>
+                                        </button>
+                                    </div>
+                                    {% for err in form.password1.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-medium small">Confirm Password</label>
+                                    <div class="input-group">
+                                        {{ form.password2 }}
+                                        <button type="button" class="btn btn-outline-secondary toggle-password d-inline-flex align-items-center" data-target="id_password2" aria-label="Show or hide password">
+                                            <i data-lucide="eye"></i>
+                                        </button>
+                                    </div>
+                                    {% for err in form.password2.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <label class="form-label fw-semibold small d-flex align-items-center gap-1 mb-2">
+                                            <i data-lucide="shield" class="text-primary"></i>CAPTCHA Verification
+                                        </label>
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <img id="captchaImage" src="{% url 'accounts:captcha_image' %}" alt="CAPTCHA challenge" class="rounded-3 border bg-white" style="height: 54px; width: 185px; object-fit: cover;">
+                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-3 refresh-captcha d-inline-flex align-items-center gap-1" title="Refresh CAPTCHA">
+                                                <i data-lucide="refresh-cw"></i><span>Refresh</span>
+                                            </button>
+                                        </div>
+                                        {{ form.captcha }}
+                                        {% for err in form.captcha.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-gradient w-100 py-2 rounded-3 mt-4 d-inline-flex align-items-center justify-content-center gap-2">
+                                <i data-lucide="user-plus"></i><span>Register</span>
+                            </button>
+                        </form>
+
+                        <p class="text-center text-muted small mt-4 mb-0">
+                            Already have an account? <a href="{% url 'accounts:login' %}" class="fw-semibold text-decoration-none">Sign in</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.toggle-password').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}"></i>`;
+            if (window.lucide) window.lucide.createIcons();
+        });
+    });
+
+    document.querySelectorAll('.refresh-captcha').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const img = document.getElementById('captchaImage');
+            if (img) {
+                img.src = "{% url 'accounts:captcha_image' %}?t=" + Date.now();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

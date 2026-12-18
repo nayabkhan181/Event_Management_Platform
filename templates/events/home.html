@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+{% load humanize static %}
+
+{% block title %}EventFlow — Discover &amp; Book Extraordinary Events{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="ef-hero">
+    <div class="ef-hero-bg" style="background-image: url('{% static 'images/hero-bg.jpg' %}');"></div>
+    <div class="ef-hero-overlay"></div>
+    <div class="ef-hero-orb ef-hero-orb-1"></div>
+    <div class="ef-hero-orb ef-hero-orb-2"></div>
+
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="badge ef-hero-badge rounded-pill px-3 py-2 mb-3 d-inline-flex align-items-center gap-2">
+                    <i data-lucide="sparkles"></i> Curated Experiences &amp; Live Events
+                </span>
+                <h1 class="display-4 fw-bold mb-3 lh-sm text-white ef-hero-title">
+                    <span id="heroRotatingHeadline" class="ef-hero-title-text" data-phrases='["Discover Events That Inspire You.", "Experience Moments That Matter.", "Connect, Celebrate and Explore.", "Find Your Next Unforgettable Event."]'>
+                        Discover Events That Inspire You.
+                    </span>
+                </h1>
+                <p class="lead text-light opacity-90 mb-4 lh-base ef-hero-subtitle">
+                    Browse flagship tech summits, live concerts, design workshops, and community meetups. Reserve tickets in seconds with instant digital passes.
+                </p>
+
+                <form action="{% url 'events:list' %}" method="get" class="ef-hero-search">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0 text-muted">
+                                    <i data-lucide="search"></i>
+                                </span>
+                                <input type="text" name="q" class="form-control border-0 shadow-none" placeholder="Search events, venues, or cities...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="category" class="form-select border-0 shadow-none text-muted">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-gradient py-2 rounded-3 d-inline-flex align-items-center justify-content-center gap-2">
+                                <span>Find Events</span>
+                                <i data-lucide="arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="row g-3 ef-float-slow">
+                    <div class="col-6">
+                        <div class="ef-glass-stat ef-glass-stat-1">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-info"><i data-lucide="calendar-check"></i></span>
+                                <span class="badge bg-primary bg-opacity-50 text-white rounded-pill">Live</span>
+                            </div>
+                            <div class="fs-2 fw-bold" data-countup="{{ stats.upcoming_count }}">{{ stats.upcoming_count|intcomma }}</div>
+                            <div class="small text-light opacity-75">Upcoming Events</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="ef-glass-stat ef-glass-stat-2">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-info"><i data-lucide="layers"></i></span>
+                            </div>
+                            <div class="fs-2 fw-bold" data-countup="{{ stats.total_categories }}">{{ stats.total_categories|intcomma }}</div>
+                            <div class="small text-light opacity-75">Popular Categories</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="ef-glass-stat ef-glass-stat-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-info"><i data-lucide="ticket"></i></span>
+                            </div>
+                            <div class="fs-2 fw-bold" data-countup="{{ stats.total_bookings }}">{{ stats.total_bookings|intcomma }}</div>
+                            <div class="small text-light opacity-75">Confirmed Bookings</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="ef-glass-stat ef-glass-stat-4">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-info"><i data-lucide="shield-check"></i></span>
+                            </div>
+                            <div class="fs-2 fw-bold" data-countup="100" data-suffix="%">100%</div>
+                            <div class="small text-light opacity-75">Instant Confirmation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Events -->
+{% if featured_events %}
+<section class="py-5" data-reveal>
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+            <div>
+                <span class="text-primary fw-semibold small text-uppercase">Handpicked</span>
+                <h2 class="fw-bold mb-0">Featured Events</h2>
+            </div>
+            <a href="{% url 'events:list' %}" class="btn btn-outline-primary rounded-pill px-4 d-inline-flex align-items-center gap-2">
+                <span>View All</span>
+                <i data-lucide="arrow-right"></i>
+            </a>
+        </div>
+
+        <div data-skeleton-grid>
+            <div class="row g-4 ef-skeleton-layer">
+                {% for _ in "123" %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="ef-card p-3">
+                        <div class="ef-skeleton mb-3" style="height: 185px;"></div>
+                        <div class="ef-skeleton mb-2" style="height: 20px; width: 70%;"></div>
+                        <div class="ef-skeleton" style="height: 14px; width: 90%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="row g-4 ef-content-layer d-none">
+                {% for event in featured_events %}
+                <div class="col-md-6 col-lg-4" data-reveal data-delay="{{ forloop.counter0 }}00">
+                    {% include 'includes/event_card.html' with event=event %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Popular Categories -->
+<section class="py-5 bg-white border-top border-bottom" data-reveal>
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="text-primary fw-semibold small text-uppercase">Browse by Interest</span>
+            <h2 class="fw-bold">Popular Categories</h2>
+        </div>
+        <div class="row g-3">
+            {% for cat in categories %}
+            <div class="col-6 col-md-4 col-lg-3" data-reveal data-delay="{{ forloop.counter0 }}50">
+                <a href="{% url 'events:list' %}?category={{ cat.slug }}" class="ef-category-card">
+                    <div class="ef-category-icon">
+                        <i class="bi {{ cat.icon }}"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <h6 class="fw-bold mb-0 text-truncate">{{ cat.name }}</h6>
+                        <span class="small text-muted">{{ cat.event_count }} upcoming</span>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Upcoming Events -->
+<section class="py-5" data-reveal>
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+            <div>
+                <span class="text-primary fw-semibold small text-uppercase">Don't Miss Out</span>
+                <h2 class="fw-bold mb-0">Upcoming Events</h2>
+            </div>
+            <a href="{% url 'events:list' %}?timeframe=upcoming" class="btn btn-outline-secondary rounded-pill px-4 d-inline-flex align-items-center gap-2">
+                <i data-lucide="calendar-days"></i>
+                <span>Explore Calendar</span>
+            </a>
+        </div>
+
+        {% if upcoming_events %}
+        <div class="row g-4">
+            {% for event in upcoming_events %}
+            <div class="col-md-6 col-lg-4" data-reveal data-delay="{{ forloop.counter0 }}80">
+                {% include 'includes/event_card.html' with event=event %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="ef-card p-5 text-center">
+            <i data-lucide="calendar-x" class="text-muted mb-3 d-block mx-auto" style="width:42px;height:42px;"></i>
+            <h5>No upcoming events right now</h5>
+            <p class="text-muted mb-0">Check back soon or create your own event as an organizer.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5 bg-white border-top border-bottom" data-reveal>
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-primary fw-semibold small text-uppercase">Simple Process</span>
+            <h2 class="fw-bold">How It Works</h2>
+            <p class="text-muted mb-0">Go from discovery to check-in in three effortless steps.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4" data-reveal data-delay="0">
+                <div class="ef-stat-card h-100 text-center p-4">
+                    <div class="ef-stat-icon bg-primary-subtle text-primary mx-auto mb-3">
+                        <i data-lucide="search"></i>
+                    </div>
+                    <h5 class="fw-bold">1. Discover Events</h5>
+                    <p class="text-muted small mb-0">Filter by category, price, or city to find conferences, concerts, and workshops tailored to you.</p>
+                </div>
+            </div>
+            <div class="col-md-4" data-reveal data-delay="100">
+                <div class="ef-stat-card h-100 text-center p-4">
+                    <div class="ef-stat-icon bg-primary-subtle text-primary mx-auto mb-3">
+                        <i data-lucide="ticket"></i>
+                    </div>
+                    <h5 class="fw-bold">2. Reserve Instantly</h5>
+                    <p class="text-muted small mb-0">Select your ticket quantity and receive a unique booking ID with real-time seat inventory protection.</p>
+                </div>
+            </div>
+            <div class="col-md-4" data-reveal data-delay="200">
+                <div class="ef-stat-card h-100 text-center p-4">
+                    <div class="ef-stat-icon bg-primary-subtle text-primary mx-auto mb-3">
+                        <i data-lucide="check-circle-2"></i>
+                    </div>
+                    <h5 class="fw-bold">3. Attend &amp; Manage</h5>
+                    <p class="text-muted small mb-0">Access your printable ticket pass, track booking history, or cancel anytime from your dashboard.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose EventFlow -->
+<section class="py-5" data-reveal>
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5">
+                <span class="text-primary fw-semibold small text-uppercase">Built for Scale</span>
+                <h2 class="fw-bold mb-3">Why Choose EventFlow?</h2>
+                <p class="text-muted mb-4">
+                    Designed for both attendees and organizers, EventFlow pairs a frictionless booking experience with enterprise-grade analytics and security.
+                </p>
+                <a href="{% url 'events:list' %}" class="btn btn-gradient rounded-pill px-4 d-inline-flex align-items-center gap-2">
+                    <span>Explore Live Events</span>
+                    <i data-lucide="arrow-right"></i>
+                </a>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-3">
+                    <div class="col-sm-6" data-reveal data-delay="0">
+                        <div class="ef-stat-card h-100">
+                            <div class="ef-stat-icon bg-primary-subtle text-primary mb-3"><i data-lucide="shield-check"></i></div>
+                            <h6 class="fw-bold">Zero Overbooking</h6>
+                            <p class="small text-muted mb-0">Atomic database locks ensure ticket counts remain accurate under concurrent bookings.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-reveal data-delay="100">
+                        <div class="ef-stat-card h-100">
+                            <div class="ef-stat-icon bg-primary-subtle text-primary mb-3"><i data-lucide="bar-chart-3"></i></div>
+                            <h6 class="fw-bold">Real-Time Analytics</h6>
+                            <p class="small text-muted mb-0">Track ticket sales, category performance, and revenue growth with interactive Chart.js views.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-reveal data-delay="200">
+                        <div class="ef-stat-card h-100">
+                            <div class="ef-stat-icon bg-primary-subtle text-primary mb-3"><i data-lucide="lock"></i></div>
+                            <h6 class="fw-bold">Role-Based Access</h6>
+                            <p class="small text-muted mb-0">Dedicated portals for Admins, Organizers, and Attendees with server-side CAPTCHA protection.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-reveal data-delay="300">
+                        <div class="ef-stat-card h-100">
+                            <div class="ef-stat-icon bg-primary-subtle text-primary mb-3"><i data-lucide="zap"></i></div>
+                            <h6 class="fw-bold">Instant Digital Passes</h6>
+                            <p class="small text-muted mb-0">Every confirmed reservation generates a unique printable booking pass in seconds.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section class="py-5 bg-white border-top border-bottom" data-reveal>
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-primary fw-semibold small text-uppercase">Trusted by Teams</span>
+            <h2 class="fw-bold">What Organizers &amp; Attendees Say</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4" data-reveal data-delay="0">
+                <div class="ef-card p-4 h-100">
+                    <div class="text-primary mb-3 d-flex gap-1">
+                        <i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i>
+                    </div>
+                    <p class="small text-secondary lh-lg mb-4">
+                        "EventFlow cut our conference check-in setup time in half. The organizer dashboard gives us instant visibility into ticket velocity and attendee lists."
+                    </p>
+                    <div class="fw-bold small">Marcus Sterling</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">Director, Apex Live Productions</div>
+                </div>
+            </div>
+            <div class="col-md-4" data-reveal data-delay="100">
+                <div class="ef-card p-4 h-100">
+                    <div class="text-primary mb-3 d-flex gap-1">
+                        <i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i>
+                    </div>
+                    <p class="small text-secondary lh-lg mb-4">
+                        "Booking workshops is effortless. Having all my upcoming passes and booking IDs in one clean dashboard makes attending events stress-free."
+                    </p>
+                    <div class="fw-bold small">Alex Rivera</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">Product Designer &amp; Attendee</div>
+                </div>
+            </div>
+            <div class="col-md-4" data-reveal data-delay="200">
+                <div class="ef-card p-4 h-100">
+                    <div class="text-primary mb-3 d-flex gap-1">
+                        <i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i><i data-lucide="star"></i>
+                    </div>
+                    <p class="small text-secondary lh-lg mb-4">
+                        "The publish/unpublish controls and real-time revenue charts let our team manage multiple city showcases without spreadsheets."
+                    </p>
+                    <div class="fw-bold small">Clara Chen</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">Founder, Studio Nova Collective</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Organizer CTA -->
+<section class="py-5" data-reveal>
+    <div class="container">
+        <div class="p-4 p-md-5 rounded-4 text-white position-relative overflow-hidden" style="background: var(--ef-hero-gradient);">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <h2 class="fw-bold mb-2">Ready to host your next event?</h2>
+                    <p class="mb-0 opacity-75">
+                        Launch your event page in minutes, manage ticket inventory automatically, and track attendees from your Organizer Dashboard.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    {% if user.is_authenticated and user.is_organizer_role %}
+                        <a href="{% url 'events:create' %}" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2">
+                            <i data-lucide="plus-circle"></i>Create Event
+                        </a>
+                    {% elif user.is_authenticated %}
+                        <a href="{% url 'events:list' %}" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2">
+                            Browse Events
+                        </a>
+                    {% else %}
+                        <a href="{% url 'accounts:register' %}" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2">
+                            Start Organizing Free
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

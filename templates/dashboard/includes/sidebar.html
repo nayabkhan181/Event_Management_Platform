@@ -1,0 +1,98 @@
+{% with url_name=request.resolver_match.url_name %}
+<div class="p-3 border-bottom border-white border-opacity-10 d-flex align-items-center justify-content-between">
+    <a href="{% url 'dashboard:redirect' %}" class="d-flex align-items-center gap-2 text-white text-decoration-none fw-bold fs-5">
+        <span class="ef-brand-icon flex-shrink-0"><i data-lucide="calendar-days"></i></span>
+        <span class="ef-sidebar-label">EventFlow</span>
+    </a>
+    <span class="badge bg-primary bg-opacity-25 text-info rounded-pill small ef-role-badge">{{ user.get_role_display }}</span>
+</div>
+
+<div class="p-3 flex-grow-1 d-flex flex-column gap-1">
+    <div class="text-uppercase text-secondary fw-semibold px-2 mb-1 ef-sidebar-section" style="font-size: 0.7rem; letter-spacing: 0.08em;">
+        Main Menu
+    </div>
+
+    <a href="{% url 'dashboard:redirect' %}" class="ef-sidebar-link {% if url_name == 'admin' or url_name == 'organizer' or url_name == 'user' %}active{% endif %}" title="Dashboard">
+        <i data-lucide="layout-dashboard"></i>
+        <span class="ef-sidebar-label">Dashboard</span>
+    </a>
+
+    {% if user.is_admin_role or user.is_organizer_role %}
+    <a href="{% url 'events:create' %}" class="ef-sidebar-link {% if url_name == 'create' %}active{% endif %}" title="Create Event">
+        <i data-lucide="plus-square"></i>
+        <span class="ef-sidebar-label">Create Event</span>
+    </a>
+
+    <a href="{% url 'dashboard:admin_events' %}" class="ef-sidebar-link {% if url_name == 'admin_events' or url_name == 'edit' %}active{% endif %}" title="Manage Events">
+        <i data-lucide="calendar-range"></i>
+        <span class="ef-sidebar-label">Manage Events</span>
+    </a>
+    {% endif %}
+
+    {% if user.is_admin_role %}
+    <a href="{% url 'dashboard:admin_categories' %}" class="ef-sidebar-link {% if url_name == 'admin_categories' %}active{% endif %}" title="Event Categories">
+        <i data-lucide="tags"></i>
+        <span class="ef-sidebar-label">Event Categories</span>
+    </a>
+    {% endif %}
+
+    {% if user.is_admin_role or user.is_organizer_role %}
+    <a href="{% url 'dashboard:admin_bookings' %}" class="ef-sidebar-link {% if url_name == 'admin_bookings' %}active{% endif %}" title="Manage Bookings">
+        <i data-lucide="ticket"></i>
+        <span class="ef-sidebar-label">Manage Bookings</span>
+    </a>
+
+    <a href="{% url 'dashboard:attendees' %}" class="ef-sidebar-link {% if url_name == 'attendees' or url_name == 'organizer_attendees' %}active{% endif %}" title="Attendees">
+        <i data-lucide="user-check"></i>
+        <span class="ef-sidebar-label">Attendees</span>
+    </a>
+    {% else %}
+    <a href="{% url 'events:list' %}" class="ef-sidebar-link {% if url_name == 'list' %}active{% endif %}" title="Explore Events">
+        <i data-lucide="compass"></i>
+        <span class="ef-sidebar-label">Explore Events</span>
+    </a>
+    <a href="{% url 'bookings:history' %}" class="ef-sidebar-link {% if url_name == 'history' %}active{% endif %}" title="My Bookings">
+        <i data-lucide="ticket"></i>
+        <span class="ef-sidebar-label">My Bookings</span>
+    </a>
+    {% endif %}
+
+    {% if user.is_admin_role %}
+    <a href="{% url 'dashboard:admin_users' %}" class="ef-sidebar-link {% if url_name == 'admin_users' %}active{% endif %}" title="Users Management">
+        <i data-lucide="users"></i>
+        <span class="ef-sidebar-label">Users Management</span>
+    </a>
+    {% endif %}
+
+    {% if user.is_admin_role or user.is_organizer_role %}
+    <a href="{% url 'dashboard:reports' %}" class="ef-sidebar-link {% if url_name == 'reports' %}active{% endif %}" title="Reports & Analytics">
+        <i data-lucide="bar-chart-3"></i>
+        <span class="ef-sidebar-label">Reports &amp; Analytics</span>
+    </a>
+    {% endif %}
+
+    <div class="text-uppercase text-secondary fw-semibold px-2 mt-3 mb-1 ef-sidebar-section" style="font-size: 0.7rem; letter-spacing: 0.08em;">
+        Account
+    </div>
+
+    {% if not user.is_admin_role and not user.is_organizer_role and not user.is_attendee_role %}
+    <a href="{% url 'events:home' %}" class="ef-sidebar-link" title="Public Event Portal">
+        <i data-lucide="globe"></i>
+        <span class="ef-sidebar-label">Public Event Portal</span>
+    </a>
+    {% endif %}
+
+    <a href="{% url 'accounts:profile' %}" class="ef-sidebar-link {% if url_name == 'profile' %}active{% endif %}" title="Profile Settings">
+        <i data-lucide="settings"></i>
+        <span class="ef-sidebar-label">Profile Settings</span>
+    </a>
+
+    <form method="post" action="{% url 'accounts:logout' %}" class="mt-auto pt-3 border-top border-white border-opacity-10">
+        {% csrf_token %}
+        <button type="submit" class="ef-sidebar-link w-100 border-0 bg-transparent text-danger text-start" title="Logout">
+            <i data-lucide="log-out"></i>
+            <span class="ef-sidebar-label">Logout</span>
+        </button>
+    </form>
+</div>
+{% endwith %}

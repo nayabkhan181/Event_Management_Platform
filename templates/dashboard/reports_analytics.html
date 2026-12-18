@@ -1,0 +1,135 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block title %}Reports &amp; Analytics — EventFlow{% endblock %}
+{% block header_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Reports &amp; Analytics</h3>
+    <p class="text-muted small mb-0">Track ticket sales, event revenue performance, and monthly booking trends.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3" data-reveal data-delay="0">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Total Confirmed Revenue</div>
+            <div class="fs-3 fw-bold text-primary mt-1" data-countup="{{ total_revenue }}" data-prefix="$" data-decimals="2">${{ total_revenue|floatformat:2|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3" data-reveal data-delay="60">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Tickets Sold</div>
+            <div class="fs-3 fw-bold mt-1" data-countup="{{ total_tickets_sold }}">{{ total_tickets_sold|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3" data-reveal data-delay="120">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Confirmed Bookings</div>
+            <div class="fs-3 fw-bold mt-1" data-countup="{{ confirmed_count }}">{{ confirmed_count|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3" data-reveal data-delay="180">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Active Events</div>
+            <div class="fs-3 fw-bold mt-1" data-countup="{{ total_events }}">{{ total_events|intcomma }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6" data-reveal>
+        <div class="ef-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Monthly Revenue Trend</h5>
+            <div style="height: 280px;">
+                <canvas id="monthlyRevenueChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6" data-reveal data-delay="100">
+        <div class="ef-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Top Events by Revenue</h5>
+            <div style="height: 280px;">
+                <canvas id="topEventsChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="ef-card overflow-hidden" data-reveal>
+    <div class="p-4 border-bottom">
+        <h5 class="fw-bold mb-0">Event Performance Breakdown</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Event</th>
+                    <th>Category</th>
+                    <th>Tickets Sold</th>
+                    <th>Capacity</th>
+                    <th>Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in top_events %}
+                <tr>
+                    <td class="fw-semibold">{{ ev.title }}</td>
+                    <td class="small">{{ ev.category.name }}</td>
+                    <td>{{ ev.sold|default:0 }}</td>
+                    <td>{{ ev.total_tickets }}</td>
+                    <td class="fw-bold text-primary">${{ ev.revenue|default:0|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No event analytics available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const data = JSON.parse('{{ analytics_data_json|escapejs }}');
+
+    const mCtx = document.getElementById('monthlyRevenueChart');
+    if (mCtx) {
+        new Chart(mCtx, {
+            type: 'line',
+            data: {
+                labels: data.month_labels,
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: data.month_revenue,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.14)',
+                    fill: true,
+                    tension: 0.35
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900 }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    const eCtx = document.getElementById('topEventsChart');
+    if (eCtx) {
+        new Chart(eCtx, {
+            type: 'bar',
+            data: {
+                labels: data.event_labels,
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: data.event_revenues,
+                    backgroundColor: '#1d4ed8',
+                    borderRadius: 8
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900 }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ event.title }} — EventFlow{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'events:home' %}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'events:list' %}" class="text-decoration-none">Events</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ event.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Main Event Content -->
+        <div class="col-lg-8">
+            <div class="ef-card overflow-hidden mb-4">
+                <div style="height: 360px; background: var(--ef-navy-900);">
+                    <img src="{{ event.get_cover_image_url }}" alt="{{ event.title }}" class="w-100 h-100 object-fit-cover">
+                </div>
+                <div class="p-4 p-md-5">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
+                            <i class="bi {{ event.category.icon }} me-1"></i>{{ event.category.name }}
+                        </span>
+                        {% if event.is_featured %}
+                            <span class="badge bg-primary text-white rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                                <i data-lucide="star"></i>Featured
+                            </span>
+                        {% endif %}
+                        {% if event.is_sold_out %}
+                            <span class="badge bg-danger rounded-pill px-3 py-2">Sold Out</span>
+                        {% endif %}
+                    </div>
+
+                    <h1 class="fw-bold mb-3">{{ event.title }}</h1>
+
+                    <div class="row g-3 py-3 my-3 border-top border-bottom">
+                        <div class="col-sm-4">
+                            <div class="small text-muted d-flex align-items-center gap-1 mb-1"><i data-lucide="calendar" class="text-primary"></i>Date &amp; Time</div>
+                            <div class="fw-semibold">{{ event.date|date:"D, M d, Y" }}</div>
+                            <div class="small text-muted">{{ event.time|time:"g:i A" }}</div>
+                        </div>
+                        <div class="col-sm-5">
+                            <div class="small text-muted d-flex align-items-center gap-1 mb-1"><i data-lucide="map-pin" class="text-primary"></i>Venue &amp; Location</div>
+                            <div class="fw-semibold">{{ event.venue }}</div>
+                            <div class="small text-muted">{{ event.city }}</div>
+                        </div>
+                        <div class="col-sm-3">
+                            <div class="small text-muted d-flex align-items-center gap-1 mb-1"><i data-lucide="user-check" class="text-primary"></i>Organizer</div>
+                            <div class="fw-semibold">{{ event.organizer.organization_name|default:event.organizer.get_display_name }}</div>
+                        </div>
+                    </div>
+
+                    <h5 class="fw-bold mt-4 mb-2">About This Event</h5>
+                    <p class="text-secondary lh-lg mb-0" style="white-space: pre-line;">{{ event.description }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Sidebar -->
+        <div class="col-lg-4">
+            <div class="ef-card p-4 sticky-top" style="top: 90px;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small fw-medium">Ticket Price</span>
+                    <span class="fs-3 fw-bold text-primary">
+                        {% if event.is_free %}Free{% else %}${{ event.ticket_price|floatformat:2 }}{% endif %}
+                    </span>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Availability</span>
+                        <span class="fw-semibold">
+                            {% if event.is_sold_out %}
+                                <span class="text-danger">0 of {{ event.total_tickets }} left</span>
+                            {% else %}
+                                {{ event.available_tickets }} of {{ event.total_tickets }} left
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar {% if event.is_sold_out %}bg-danger{% else %}bg-primary{% endif %}" role="progressbar" style="width: {{ event.occupancy_percent }}%;"></div>
+                    </div>
+                </div>
+
+                {% if event.status != 'published' %}
+                    <div class="alert alert-warning small mb-0">
+                        This event is currently in <strong>{{ event.get_status_display }}</strong> status and cannot be booked.
+                    </div>
+                {% elif event.is_sold_out %}
+                    <div class="alert alert-danger text-center mb-0">
+                        <i data-lucide="x-circle" class="d-block mx-auto mb-2" style="width:28px;height:28px;"></i>
+                        <strong>Sold Out</strong>
+                        <p class="small mb-0 mt-1">All tickets for this event have been claimed.</p>
+                    </div>
+                {% elif user.is_authenticated %}
+                    <form method="post" action="{% url 'bookings:book_event' event.slug %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Number of Tickets</label>
+                            {{ booking_form.quantity }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Attendee Name</label>
+                            {{ booking_form.attendee_name }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Confirmation Email</label>
+                            {{ booking_form.attendee_email }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-medium">Notes (Optional)</label>
+                            {{ booking_form.notes }}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center py-3 border-top mb-3">
+                            <span class="fw-semibold">Total</span>
+                            <span id="bookingTotalDisplay" data-unit-price="{{ event.ticket_price }}" class="fs-5 fw-bold text-primary">
+                                {% if event.is_free %}Free{% else %}${{ event.ticket_price|floatformat:2 }}{% endif %}
+                            </span>
+                        </div>
+
+                        <button type="submit" class="btn btn-gradient w-100 py-2 rounded-3 d-inline-flex align-items-center justify-content-center gap-2">
+                            <i data-lucide="ticket"></i>Book Tickets Now
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="text-center p-3 bg-light rounded-3">
+                        <p class="small text-muted mb-3">Sign in to reserve your spot and receive an instant booking ID.</p>
+                        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-gradient w-100 rounded-pill mb-2">Sign In to Book</a>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-outline-secondary w-100 rounded-pill btn-sm">Create Account</a>
+                    </div>
+                {% endif %}
+
+                {% if user.is_authenticated and user == event.organizer or user.is_admin_role %}
+                <div class="border-top mt-4 pt-3 d-flex gap-2">
+                    <a href="{% url 'events:edit' event.slug %}" class="btn btn-sm btn-outline-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1">
+                        <i data-lucide="pencil"></i>Edit
+                    </a>
+                    <a href="{% url 'dashboard:organizer_attendees' event.slug %}" class="btn btn-sm btn-outline-secondary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1">
+                        <i data-lucide="users"></i>Attendees
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if related_events %}
+    <section class="mt-5 pt-4 border-top" data-reveal>
+        <h3 class="fw-bold mb-4">Similar Events</h3>
+        <div class="row g-4">
+            {% for rel in related_events %}
+            <div class="col-md-4">
+                {% include 'includes/event_card.html' with event=rel %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

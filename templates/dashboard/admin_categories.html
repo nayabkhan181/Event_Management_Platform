@@ -1,0 +1,62 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block title %}Event Categories — EventFlow{% endblock %}
+{% block header_title %}Event Categories{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Event Categories</h3>
+    <p class="text-muted small mb-0">Organize events into browsable categories with Bootstrap icons.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="ef-card p-4">
+            <h5 class="fw-bold mb-3">Add New Category</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Name</label>
+                    {{ form.name }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Bootstrap Icon Class</label>
+                    {{ form.icon }}
+                    <div class="form-text">e.g. <code>bi-music-note-beamed</code>, <code>bi-cpu</code></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Description</label>
+                    {{ form.description }}
+                </div>
+                <button type="submit" class="btn btn-gradient w-100 rounded-pill">Add Category</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="ef-card overflow-hidden">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Category</th>
+                        <th>Slug</th>
+                        <th>Events</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in categories %}
+                    <tr>
+                        <td>
+                            <i class="bi {{ cat.icon }} text-primary me-2"></i>
+                            <span class="fw-semibold">{{ cat.name }}</span>
+                        </td>
+                        <td class="small text-muted font-monospace">{{ cat.slug }}</td>
+                        <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ cat.event_count }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block title %}My Dashboard — EventFlow{% endblock %}
+{% block breadcrumb %}Attendee Dashboard{% endblock %}
+{% block header_title %}My Event Hub{% endblock %}
+
+{% block content %}
+<!-- Welcome & Quick Actions -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Welcome back, {{ user.get_display_name }}</h3>
+        <p class="text-muted small mb-0">View your upcoming booked events, digital passes, and personalized recommendations.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'bookings:history' %}" class="btn btn-light border rounded-pill px-3 d-inline-flex align-items-center gap-2">
+            <i data-lucide="ticket" class="text-primary"></i><span>All Bookings</span>
+        </a>
+        <a href="{% url 'events:list' %}" class="btn btn-gradient rounded-pill px-4 d-inline-flex align-items-center gap-2">
+            <i data-lucide="search"></i><span>Explore Events</span>
+        </a>
+    </div>
+</div>
+
+<!-- 3 Enterprise KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4" data-reveal data-delay="0">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Upcoming Booked Events</span>
+                <div class="ef-kpi-icon bg-primary-subtle text-primary">
+                    <i data-lucide="calendar-check"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value" data-countup="{{ upcoming_bookings.count }}">{{ upcoming_bookings.count }}</div>
+            <div class="small text-muted mt-1">Confirmed upcoming passes</div>
+        </div>
+    </div>
+
+    <div class="col-md-4" data-reveal data-delay="80">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Total Tickets Reserved</span>
+                <div class="ef-kpi-icon bg-info-subtle text-info">
+                    <i data-lucide="ticket"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value" data-countup="{{ total_tickets }}">{{ total_tickets|intcomma }}</div>
+            <div class="small text-muted mt-1">Across all confirmed orders</div>
+        </div>
+    </div>
+
+    <div class="col-md-4" data-reveal data-delay="160">
+        <div class="ef-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="ef-kpi-label">Total Spent</span>
+                <div class="ef-kpi-icon bg-success-subtle text-success">
+                    <i data-lucide="wallet"></i>
+                </div>
+            </div>
+            <div class="ef-kpi-value text-primary" data-countup="{{ total_spent }}" data-prefix="$" data-decimals="2">${{ total_spent|floatformat:2|intcomma }}</div>
+            <div class="small text-muted mt-1">Confirmed ticket purchases</div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Events Table + Recent Booking Timeline -->
+<div class="row g-4 mb-5">
+    <div class="col-lg-7" data-reveal>
+        <div class="ef-surface-card overflow-hidden h-100">
+            <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0">My Upcoming Events</h6>
+                    <span class="small text-muted">Your active digital ticket passes</span>
+                </div>
+                <a href="{% url 'bookings:history' %}" class="btn btn-sm btn-light border rounded-pill px-3">Full History</a>
+            </div>
+            {% if upcoming_bookings %}
+            <div class="table-responsive">
+                <table class="table ef-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Event</th>
+                            <th>Booking ID</th>
+                            <th>Date</th>
+                            <th class="pe-4 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in upcoming_bookings %}
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="{{ b.event.get_cover_image_url }}" alt="{{ b.event.title }}" class="rounded-3 object-fit-cover flex-shrink-0" style="width: 42px; height: 42px;">
+                                    <div class="min-w-0">
+                                        <a href="{% url 'events:detail' b.event.slug %}" class="fw-semibold text-dark text-decoration-none d-block text-truncate" style="max-width: 190px;">{{ b.event.title }}</a>
+                                        <div class="small text-muted">{{ b.quantity }} ticket(s) &bull; {{ b.event.city }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="font-monospace small fw-semibold text-primary">{{ b.booking_id }}</td>
+                            <td class="small text-muted text-nowrap">
+                                <div>{{ b.event.date|date:"M d, Y" }}</div>
+                                <div style="font-size: 0.74rem;">{{ b.event.time|time:"g:i A" }}</div>
+                            </td>
+                            <td class="pe-4 text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{% url 'bookings:confirmation' b.booking_id %}" class="btn btn-sm btn-light border rounded-pill px-3">Ticket</a>
+                                    <form method="post" action="{% url 'bookings:cancel' b.booking_id %}" onsubmit="return confirm('Cancel booking {{ b.booking_id }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-light border text-danger rounded-pill px-3">Cancel</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <p class="mb-3">No upcoming bookings yet.</p>
+                <a href="{% url 'events:list' %}" class="btn btn-sm btn-gradient rounded-pill px-4">Browse Events</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5" data-reveal data-delay="100">
+        <div class="ef-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h6 class="fw-bold mb-0">Recent Booking Activity</h6>
+                    <span class="small text-muted">Latest reservations &amp; status</span>
+                </div>
+                <a href="{% url 'bookings:history' %}" class="btn btn-sm btn-light border rounded-pill px-3">See All</a>
+            </div>
+            <div class="ef-timeline">
+                {% for b in recent_history %}
+                <div class="ef-timeline-item d-flex justify-content-between align-items-start gap-2">
+                    <span class="ef-timeline-dot"></span>
+                    <div class="min-w-0">
+                        <a href="{% url 'bookings:confirmation' b.booking_id %}" class="fw-semibold small text-dark text-decoration-none d-block text-truncate">{{ b.event.title }}</a>
+                        <div class="text-muted" style="font-size: 0.74rem;">
+                            <span class="font-monospace text-primary">{{ b.booking_id }}</span> &bull; {{ b.booked_at|date:"M d, Y" }}
+                        </div>
+                    </div>
+                    <span class="ef-status-pill flex-shrink-0 {% if b.is_confirmed %}bg-success-subtle text-success{% elif b.is_pending %}bg-warning-subtle text-warning-emphasis{% else %}bg-danger-subtle text-danger{% endif %}">
+                        <span class="ef-status-dot"></span>{{ b.get_status_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <div class="text-center py-4 text-muted small">No booking history yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recommended_events %}
+<div data-reveal>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">Recommended Upcoming Events</h5>
+            <span class="small text-muted">Curated events you haven't booked yet</span>
+        </div>
+        <a href="{% url 'events:list' %}" class="small text-decoration-none fw-medium">Explore All &rarr;</a>
+    </div>
+    <div class="row g-4">
+        {% for event in recommended_events %}
+        <div class="col-md-4">
+            {% include 'includes/event_card.html' with event=event %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

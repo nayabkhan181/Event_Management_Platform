@@ -1,0 +1,79 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block title %}Attendees: {{ event.title }} — EventFlow{% endblock %}
+{% block header_title %}Event Attendees{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill mb-1">Attendee Roster</span>
+        <h3 class="fw-bold mb-1">{{ event.title }}</h3>
+        <p class="text-muted small mb-0">
+            {{ event.date|date:"M d, Y" }} &bull; {{ event.venue }}, {{ event.city }}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'events:edit' event.slug %}" class="btn btn-outline-primary rounded-pill px-3">Edit Event</a>
+        <a href="{% url 'dashboard:attendees' %}" class="btn btn-outline-secondary rounded-pill px-3">All Attendees</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Confirmed Attendees (Tickets)</div>
+            <div class="fs-3 fw-bold">{{ total_attendees|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Remaining Tickets</div>
+            <div class="fs-3 fw-bold">{{ event.available_tickets|intcomma }} / {{ event.total_tickets|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ef-stat-card">
+            <div class="small text-muted">Event Revenue</div>
+            <div class="fs-3 fw-bold text-success">${{ event_revenue|floatformat:2|intcomma }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="ef-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Attendee Name</th>
+                    <th>Email</th>
+                    <th>Quantity</th>
+                    <th>Total Paid</th>
+                    <th>Status</th>
+                    <th>Booked At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td class="font-monospace fw-semibold text-primary">{{ b.booking_id }}</td>
+                    <td class="fw-medium">{{ b.attendee_name }}</td>
+                    <td class="small">{{ b.attendee_email }}</td>
+                    <td>{{ b.quantity }}</td>
+                    <td class="fw-semibold">${{ b.total_price|floatformat:2 }}</td>
+                    <td>
+                        <span class="badge {% if b.is_confirmed %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+                            {{ b.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="small text-muted">{{ b.booked_at|date:"M d, Y g:i A" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No attendees registered for this event yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

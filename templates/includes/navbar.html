@@ -1,0 +1,84 @@
+<nav class="navbar navbar-expand-lg ef-navbar sticky-top no-print">
+    <div class="container py-1">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-5 text-dark" href="{% url 'events:home' %}">
+            <span class="ef-brand-icon"><i data-lucide="calendar-days"></i></span>
+            <span>EventFlow</span>
+        </a>
+
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+            <i data-lucide="menu" class="fs-4"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-lg-1">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'events:home' %}">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}" href="{% url 'events:list' %}">Explore Events</a>
+                </li>
+                {% if user.is_authenticated %}
+                    {% if user.is_organizer_role or user.is_admin_role %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}" href="{% url 'events:create' %}">
+                            <i data-lucide="plus-circle" class="me-1"></i>Create Event
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'dashboard' in request.path %}active{% endif %}" href="{% url 'dashboard:redirect' %}">
+                            Dashboard
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-light border rounded-circle d-inline-flex align-items-center justify-content-center ef-theme-toggle" style="width: 36px; height: 36px;" aria-label="Toggle dark or light mode" title="Toggle theme">
+                    <i data-lucide="moon" class="ef-icon-moon"></i>
+                    <i data-lucide="sun" class="ef-icon-sun d-none"></i>
+                </button>
+                {% if user.is_authenticated %}
+                    <div class="dropdown">
+                        <button class="btn btn-light border rounded-pill d-flex align-items-center gap-2 px-3 py-1 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:28px;height:28px;font-size:0.8rem;">
+                                {{ user.username|first|upper }}
+                            </span>
+                            <span class="fw-medium small">{{ user.get_display_name }}</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill">{{ user.get_role_display }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end mt-2">
+                            <li>
+                                <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'dashboard:redirect' %}">
+                                    <i data-lucide="layout-dashboard" class="text-primary"></i>My Dashboard
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'bookings:history' %}">
+                                    <i data-lucide="ticket" class="text-primary"></i>My Bookings
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'accounts:profile' %}">
+                                    <i data-lucide="settings" class="text-primary"></i>Profile Settings
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item py-2 text-danger d-flex align-items-center gap-2">
+                                        <i data-lucide="log-out"></i>Sign Out
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary rounded-pill px-3">Sign In</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-gradient rounded-pill px-4">Get Started</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>

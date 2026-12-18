@@ -1,0 +1,51 @@
+<footer class="ef-footer pt-5 pb-4 mt-5 no-print">
+    <div class="container">
+        <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+            <div class="col-lg-4">
+                <a class="d-inline-flex align-items-center gap-2 fw-bold fs-5 text-white mb-3" href="{% url 'events:home' %}">
+                    <span class="ef-brand-icon"><i data-lucide="calendar-days"></i></span>
+                    <span>EventFlow</span>
+                </a>
+                <p class="small mb-3 lh-lg">
+                    Discover conferences, concerts, workshops, and community experiences. Seamless ticket booking and powerful event analytics in one unified SaaS platform.
+                </p>
+            </div>
+            <div class="col-6 col-lg-2 offset-lg-1">
+                <h6 class="text-white fw-semibold mb-3">Explore</h6>
+                <ul class="list-unstyled small d-grid gap-2">
+                    <li><a href="{% url 'events:home' %}">Home</a></li>
+                    <li><a href="{% url 'events:list' %}">All Events</a></li>
+                    <li><a href="{% url 'events:list' %}?price=free">Free Events</a></li>
+                    <li><a href="{% url 'events:list' %}?timeframe=upcoming">Upcoming</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h6 class="text-white fw-semibold mb-3">Account</h6>
+                <ul class="list-unstyled small d-grid gap-2">
+                    {% if user.is_authenticated %}
+                    <li><a href="{% url 'dashboard:redirect' %}">Dashboard</a></li>
+                    <li><a href="{% url 'bookings:history' %}">My Bookings</a></li>
+                    <li><a href="{% url 'accounts:profile' %}">Profile Settings</a></li>
+                    {% else %}
+                    <li><a href="{% url 'accounts:login' %}">Sign In</a></li>
+                    <li><a href="{% url 'accounts:register' %}">Register</a></li>
+                    <li><a href="{% url 'accounts:password_reset' %}">Reset Password</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <div class="col-lg-3">
+                <h6 class="text-white fw-semibold mb-3">Host With Us</h6>
+                <p class="small mb-3">Launch your event page, manage capacities, and track ticket revenue in real time.</p>
+                {% if user.is_authenticated and user.is_organizer_role %}
+                    <a href="{% url 'events:create' %}" class="btn btn-sm btn-gradient rounded-pill px-3">Create Event</a>
+                {% elif not user.is_authenticated %}
+                    <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-outline-light rounded-pill px-3">Become an Organizer</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 small">
+            <span>&copy; 2026 EventFlow Platform. All rights reserved.</span>
+            <span class="mt-2 mt-sm-0">Powered by Django &amp; Bootstrap 5</span>
+        </div>
+    </div>
+</footer>

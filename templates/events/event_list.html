@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Events — EventFlow{% endblock %}
+
+{% block content %}
+<div class="bg-white border-bottom py-4">
+    <div class="container">
+        <h1 class="fw-bold mb-1">Explore Events</h1>
+        <p class="text-muted mb-4">Search and filter from curated conferences, concerts, workshops, and more.</p>
+
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-medium text-muted">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i data-lucide="search"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Title, venue, or city...">
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-medium text-muted">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-medium text-muted">Price</label>
+                <select name="price" class="form-select">
+                    <option value="" {% if not price_filter %}selected{% endif %}>Any Price</option>
+                    <option value="free" {% if price_filter == 'free' %}selected{% endif %}>Free Only</option>
+                    <option value="paid" {% if price_filter == 'paid' %}selected{% endif %}>Paid Only</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-medium text-muted">When</label>
+                <select name="timeframe" class="form-select">
+                    <option value="upcoming" {% if timeframe == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                    <option value="all" {% if timeframe == 'all' %}selected{% endif %}>All Dates</option>
+                    <option value="past" {% if timeframe == 'past' %}selected{% endif %}>Past Events</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+                <a href="{% url 'events:list' %}" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center" title="Reset filters"><i data-lucide="rotate-ccw"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container py-5">
+    {% if page_obj.object_list %}
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <span class="text-muted small">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} events</span>
+        </div>
+
+        <div class="row g-4">
+            {% for event in page_obj %}
+            <div class="col-md-6 col-lg-4" data-reveal data-delay="{{ forloop.counter0 }}50">
+                {% include 'includes/event_card.html' with event=event %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5" aria-label="Events pagination">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ selected_category }}&price={{ price_filter }}&timeframe={{ timeframe }}">Previous</a>
+                    </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}&q={{ query }}&category={{ selected_category }}&price={{ price_filter }}&timeframe={{ timeframe }}">{{ num }}</a>
+                    </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ selected_category }}&price={{ price_filter }}&timeframe={{ timeframe }}">Next</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    {% else %}
+        <div class="ef-card p-5 text-center">
+            <i data-lucide="search-x" class="text-muted mb-3 d-block mx-auto" style="width:42px;height:42px;"></i>
+            <h4 class="fw-bold">No matching events found</h4>
+            <p class="text-muted mb-3">Try adjusting your search keywords or clearing your filters.</p>
+            <a href="{% url 'events:list' %}" class="btn btn-primary rounded-pill px-4">Reset Filters</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block title %}Attendees — EventFlow{% endblock %}
+{% block header_title %}Attendees{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Registered Attendees</h3>
+        <p class="text-muted small mb-0">Search attendees across events and verify ticket reservations.</p>
+    </div>
+    <div class="ef-stat-card py-2 px-4">
+        <span class="small text-muted me-2">Confirmed Tickets:</span>
+        <span class="fw-bold fs-5 text-primary">{{ total_attendees|intcomma }}</span>
+    </div>
+</div>
+
+<div class="ef-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search attendee name, email, or booking ID...">
+        </div>
+        <div class="col-md-4">
+            <select name="event" class="form-select">
+                <option value="">All Events</option>
+                {% for ev in events %}
+                    <option value="{{ ev.slug }}" {% if selected_event == ev.slug %}selected{% endif %}>{{ ev.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a href="{% url 'dashboard:attendees' %}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="ef-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Attendee</th>
+                    <th>Event</th>
+                    <th>Tickets</th>
+                    <th>Status</th>
+                    <th>Registered</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td class="font-monospace fw-semibold text-primary">{{ b.booking_id }}</td>
+                    <td>
+                        <div class="fw-semibold small">{{ b.attendee_name }}</div>
+                        <div class="small text-muted">{{ b.attendee_email }}</div>
+                    </td>
+                    <td class="small">
+                        <a href="{% url 'dashboard:organizer_attendees' b.event.slug %}" class="text-decoration-none fw-medium">{{ b.event.title }}</a>
+                    </td>
+                    <td>{{ b.quantity }}</td>
+                    <td>
+                        <span class="badge {% if b.is_confirmed %}bg-success-subtle text-success{% elif b.is_pending %}bg-warning-subtle text-warning-emphasis{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+                            {{ b.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="small text-muted">{{ b.booked_at|date:"M d, Y g:i A" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No attendees found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

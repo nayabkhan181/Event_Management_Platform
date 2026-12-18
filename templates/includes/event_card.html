@@ -1,0 +1,42 @@
+{% load humanize %}
+<div class="ef-event-card">
+    <div class="ef-event-img-wrap">
+        <img src="{{ event.get_cover_image_url }}" alt="{{ event.title }}" loading="lazy">
+        {% if event.is_featured %}
+            <span class="ef-featured-pill d-inline-flex align-items-center gap-1"><i data-lucide="star"></i>Featured</span>
+        {% endif %}
+        <span class="ef-price-pill">
+            {% if event.is_free %}Free{% else %}${{ event.ticket_price|floatformat:2 }}{% endif %}
+        </span>
+    </div>
+    <div class="p-4 d-flex flex-column flex-grow-1">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small">
+                <i class="bi {{ event.category.icon }} me-1"></i>{{ event.category.name }}
+            </span>
+            {% if event.is_sold_out %}
+                <span class="badge bg-danger-subtle text-danger rounded-pill">Sold Out</span>
+            {% else %}
+                <span class="small text-muted fw-medium">{{ event.available_tickets }} left</span>
+            {% endif %}
+        </div>
+        <h5 class="fw-bold mb-2">
+            <a href="{% url 'events:detail' event.slug %}" class="text-decoration-none text-dark stretched-link">
+                {{ event.title }}
+            </a>
+        </h5>
+        <p class="text-muted small mb-3 flex-grow-1">
+            {{ event.description|truncatewords:18 }}
+        </p>
+        <div class="border-top pt-3 small text-muted d-grid gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i data-lucide="calendar" class="text-primary"></i>
+                <span>{{ event.date|date:"M d, Y" }} &bull; {{ event.time|time:"g:i A" }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <i data-lucide="map-pin" class="text-primary"></i>
+                <span class="text-truncate">{{ event.venue }}, {{ event.city }}</span>
+            </div>
+        </div>
+    </div>
+</div>
